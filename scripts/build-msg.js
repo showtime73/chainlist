@@ -46,7 +46,7 @@ const llamas = LLAMAS_LIST.split(',').map((llama) => {
 })
 
 const formatMention = (name) => {
-	const id = llamas.find((llama) => llama.name === name).id
+	const id = llamas.find((llama) => llama.name === name)?.id
 	if (!id) {
 		return ''
 	} else {
@@ -75,7 +75,7 @@ if (BUILD_ID) {
 }
 
 let commitSummary = ''
-commitSummary += `📂 Chainlist`
+commitSummary += `📂 ChainList`
 commitSummary += '\n' + `💬 ${COMMIT_COMMENT}`
 commitSummary += '\n' + `🦙 ${COMMIT_AUTHOR}`
 commitSummary += '\n' + `📸 ${COMMIT_HASH}`

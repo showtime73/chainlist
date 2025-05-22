@@ -5,8 +5,7 @@ import Layout from "../components/Layout";
 import Chain from "../components/chain";
 import { AdBanner } from "../components/AdBanner";
 import { generateChainData } from "../utils/fetch";
-import { Environment, HypeLab, HypeLabContext } from "hypelab-react";
-import { HYPELAB_API_URL, HYPELAB_PROPERTY_SLUG } from "../constants/hypelab";
+import { useFilteredChains } from '../hooks/useFilteredChains';
 
 export async function getStaticProps() {
   const sortedChains = await generateChainData();
@@ -21,75 +20,41 @@ export async function getStaticProps() {
 }
 
 function Home({ chains }) {
-  const router = useRouter();
-  const { testnets, testnet, search } = router.query;
+  const { chainName, setChainName, finalChains } = useFilteredChains(chains);
 
-  const includeTestnets =
-    (typeof testnets === "string" && testnets === "true") || (typeof testnet === "string" && testnet === "true");
-
-  const sortedChains = !includeTestnets
-    ? chains.filter((item) => {
-        const testnet =
-          item.name?.toLowerCase().includes("test") ||
-          item.title?.toLowerCase().includes("test") ||
-          item.network?.toLowerCase().includes("test");
-        const devnet =
-          item.name?.toLowerCase().includes("devnet") ||
-          item.title?.toLowerCase().includes("devnet") ||
-          item.network?.toLowerCase().includes("devnet");
-        return !testnet && !devnet;
-      })
-    : chains;
-
-  const filteredChains =
-    !search || typeof search !== "string" || search === ""
-      ? sortedChains
-      : sortedChains.filter((chain) => {
-          //filter
-          return (
-            chain.chain.toLowerCase().includes(search.toLowerCase()) ||
-            chain.chainId.toString().toLowerCase().includes(search.toLowerCase()) ||
-            chain.name.toLowerCase().includes(search.toLowerCase()) ||
-            (chain.nativeCurrency ? chain.nativeCurrency.symbol : "").toLowerCase().includes(search.toLowerCase())
-          );
-        });
-
-  const client = new HypeLab({
-    URL: HYPELAB_API_URL,
-    propertySlug: HYPELAB_PROPERTY_SLUG,
-    environment: Environment.Production,
-  });
+  const [end, setEnd] = React.useState(15);
 
   return (
     <>
       <Head>
-        <title>Chainlist</title>
+        <title>ChainList</title>
         <meta
           name="description"
-          content="Chainlist is a list of RPCs for EVM(Ethereum Virtual Machine) networks. Use the information to connect your wallets and Web3 middleware providers to the appropriate Chain ID and Network ID. Find the best RPC for both Mainnet and Testnet to connect to the correct chain"
+          content="ChainList is a list of RPCs for EVM(Ethereum Virtual Machine) networks. Use the information to connect your wallets and Web3 middleware providers to the appropriate Chain ID and Network ID. Find the best RPC for both Mainnet and Testnet to connect to the correct chain"
         />
         <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      <Layout>
-        <HypeLabContext client={client}>
-          <React.Suspense fallback={<div className="h-screen"></div>}>
-            <div className="dark:text-[#B3B3B3] text-black grid gap-5 grid-cols-1 place-content-between pb-4 sm:pb-10 sm:grid-cols-[repeat(auto-fit,_calc(50%_-_15px))] 3xl:grid-cols-[repeat(auto-fit,_calc(33%_-_20px))] isolate grid-flow-dense">
-              {filteredChains.map((chain, idx) => {
-                if (idx === 2) {
-                  return (
-                    <React.Fragment key={JSON.stringify(chain) + "en" + "with-banner"}>
-                      <AdBanner />
-                      <Chain chain={chain} lang="en" />
-                    </React.Fragment>
-                  );
-                }
-
-                return <Chain chain={chain} key={JSON.stringify(chain) + "en"} lang="en" />;
-              })}
-            </div>
-          </React.Suspense>
-        </HypeLabContext>
+      <Layout chainName={chainName} setChainName={setChainName}>
+        <React.Suspense fallback={<div className="h-screen"></div>}>
+          <div className="dark:text-[#B3B3B3] text-black grid gap-5 grid-cols-1 place-content-between pb-4 sm:pb-10 sm:grid-cols-[repeat(auto-fit,_calc(50%_-_15px))] 3xl:grid-cols-[repeat(auto-fit,_calc(33%_-_20px))] isolate grid-flow-dense">
+            {finalChains.slice(0, 2).map((chain) => {
+              return <Chain chain={chain} key={JSON.stringify(chain) + "en"} lang="en" />;
+            })}
+            <AdBanner />
+            {finalChains.slice(2, end).map((chain) => {
+              return <Chain chain={chain} key={JSON.stringify(chain) + "en"} lang="en" />;
+            })}
+          </div>
+        </React.Suspense>
+        {end - 1 < finalChains.length ? (
+          <button
+            onClick={() => setEnd(finalChains.length)}
+            className="w-full border dark:border-[#171717] border-[#EAEAEA] px-4 py-2 rounded-[50px] mb-auto text-white bg-[#2F80ED] mx-auto"
+          >
+            Show all
+          </button>
+        ) : null}
       </Layout>
     </>
   );
